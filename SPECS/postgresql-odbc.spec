@@ -4,18 +4,23 @@
 
 Name: postgresql-odbc
 Summary: PostgreSQL ODBC driver
-Version: 16.00.0000
-Release: 5%{?dist}
+Version: 18.00.0006
+Release: 1%{?dist}
 License: LGPL-2.0-or-later
 URL: https://odbc.postgresql.org/
 
-Source0: https://ftp.postgresql.org/pub/odbc/versions/src/%{upstream_name}-%{version}.tar.gz
+%global upstream_tag REL-%(echo %{version} | tr '.' '_')
+
+Source0: https://github.com/postgresql-interfaces/%{upstream_name}/archive/refs/tags/%{upstream_tag}.tar.gz
 
 Patch0: postgresql-odbc-09.06.0200-revert-money-fix.patch
 Patch1: postgresql-odbc-09.05.0400-revert-money-testsuite-fix.patch
 Patch2: postgresql-odbc-endianity-test-fix.patch
 
 BuildRequires: make
+BuildRequires: autoconf
+BuildRequires: automake
+BuildRequires: libtool
 BuildRequires:  gcc
 BuildRequires: unixODBC-devel
 BuildRequires: pkgconfig(libpq)
@@ -35,7 +40,8 @@ PostgreSQL system via ODBC (Open Database Connectivity).
 
 
 %prep
-%autosetup -p1 -n %{upstream_name}-%{version}
+%autosetup -p1 -n %{upstream_name}-%{upstream_tag}
+autoreconf -fi
 
 cat <<EOF >README.rpmdist
 The upstream psqlodbc testsuite is distributed in '%{name}-tests'
@@ -112,6 +118,9 @@ the PostgreSQL unixODBC driver.
 
 
 %changelog
+* Fri Nov 20 2026 Pavol Sloboda <psloboda@redhat.com> - 18.00.0006-1
+- Rebase to 18.00.0006-1
+
 * Tue Oct 29 2024 Troy Dawson <tdawson@redhat.com> - 16.00.0000-5
 - Bump release for October 2024 mass rebuild:
   Resolves: RHEL-64018
