@@ -3,7 +3,7 @@
 Name: postgresql-odbc
 Summary: PostgreSQL ODBC driver
 Version: 10.03.0000
-Release: 3%{?dist}
+Release: 4%{?dist}
 License: LGPLv2+
 Group: Applications/Databases
 URL: https://odbc.postgresql.org/
@@ -14,6 +14,12 @@ Patch0: postgresql-odbc-09.06.0200-revert-money-fix.patch
 Patch1: postgresql-odbc-09.05.0400-revert-money-testsuite-fix.patch
 # This patch (backport) can be removed during rebase to version >= 12.00.xxx
 Patch2: postgresql-odbc-10.03.0000-pg12-fixes.patch
+
+Patch3: postgresql-odbc-CVE-2026-120057.patch
+Patch4: postgresql-odbc-CVE-2026-120058.patch
+Patch5: postgresql-odbc-CVE-2026-120061.patch
+Patch6: postgresql-odbc-CVE-2026-120064.patch
+Patch7: postgresql-odbc-CVE-2026-120065.patch
 
 BuildRequires: unixODBC-devel postgresql-devel
 BuildRequires: libpq-devel
@@ -106,9 +112,13 @@ the PostgreSQL unixODBC driver.
 
 
 %changelog
+* Mon Nov 30 2026 Pavol Sloboda <psloboda@redhat.com> - 10.03.0000-4
+- Added the patches for:
+  CVE-2026-120057 CVE-2026-120058 CVE-2026-120061 CVE-2026-120062 CVE-2026-120064
+
 * Mon Mar 28 2022 Marek Kulik <mkulik@redhat.com> - 10.03.0000-3
 - add patch postgresql-odbc-10.03.0000-pg12-fixes
-  Resolves: #2080179
+  Resolves: #2061312
 
 * Wed May 30 2018 Pavel Raiskup <praiskup@redhat.com> - 10.03.0000-2
 - rebuild for metadata fix (upstream URL)
