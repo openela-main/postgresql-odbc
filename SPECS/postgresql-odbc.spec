@@ -5,7 +5,7 @@
 Name: postgresql-odbc
 Summary: PostgreSQL ODBC driver
 Version: 12.02.0000
-Release: 6%{?dist}
+Release: 7%{?dist}
 License: LGPLv2+
 URL: https://odbc.postgresql.org/
 
@@ -13,6 +13,11 @@ Source0: http://ftp.postgresql.org/pub/odbc/versions/src/%{upstream_name}-%{vers
 
 Patch0: postgresql-odbc-09.06.0200-revert-money-fix.patch
 Patch1: postgresql-odbc-09.05.0400-revert-money-testsuite-fix.patch
+Patch2: postgresql-odbc-CVE-2026-120057.patch
+Patch3: postgresql-odbc-CVE-2026-120058.patch
+Patch4: postgresql-odbc-CVE-2026-120061.patch
+Patch5: postgresql-odbc-CVE-2026-120064.patch
+Patch6: postgresql-odbc-CVE-2026-120065.patch
 
 BuildRequires: make
 BuildRequires:  gcc
@@ -108,6 +113,10 @@ the PostgreSQL unixODBC driver.
 
 
 %changelog
+* Fri Nov 27 2026 Pavol Sloboda <psloboda@redhat.com> - 12.02.0000-7
+- Added the patches for:
+  CVE-2026-120057 CVE-2026-120058 CVE-2026-120061 CVE-2026-120062 CVE-2026-120064
+
 * Tue Aug 10 2021 Mohan Boddu <mboddu@redhat.com> - 12.02.0000-6
 - Rebuilt for IMA sigs, glibc 2.34, aarch64 flags
   Related: rhbz#1991688
