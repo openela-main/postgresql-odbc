@@ -4,7 +4,7 @@
 
 Name: postgresql-odbc
 Summary: PostgreSQL ODBC driver
-Version: 18.00.0006
+Version: 18.00.0009
 Release: 1%{?dist}
 License: LGPL-2.0-or-later
 URL: https://odbc.postgresql.org/
@@ -15,13 +15,12 @@ Source0: https://github.com/postgresql-interfaces/%{upstream_name}/archive/refs/
 
 Patch0: postgresql-odbc-09.06.0200-revert-money-fix.patch
 Patch1: postgresql-odbc-09.05.0400-revert-money-testsuite-fix.patch
-Patch2: postgresql-odbc-endianity-test-fix.patch
 
 BuildRequires: make
 BuildRequires: autoconf
 BuildRequires: automake
 BuildRequires: libtool
-BuildRequires:  gcc
+BuildRequires: gcc
 BuildRequires: unixODBC-devel
 BuildRequires: pkgconfig(libpq)
 
@@ -61,13 +60,17 @@ EOF
 %global testsuitedir %{_libdir}/%{name}
 install -d -m 755 $RPM_BUILD_ROOT/%{testsuitedir}
 cp -R test $RPM_BUILD_ROOT/%{testsuitedir}
+# 'cp -R' copies VCS housekeeping files along with the testsuite;
+# nothing in the testsuite reads them at run time, so drop them
+rm -f $RPM_BUILD_ROOT/%{testsuitedir}/test/.gitignore \
+      $RPM_BUILD_ROOT/%{testsuitedir}/test/src/.gitignore
 sed -i 's~^drvr=.*~drvr=%{_libdir}/psqlodbc~' $RPM_BUILD_ROOT/%{testsuitedir}/test/odbcini-gen.sh
 
 # Provide the old library name "psqlodbc.so" as a symlink,
 # and remove the rather useless .la file
 pushd ${RPM_BUILD_ROOT}%{_libdir}
-	ln -s psqlodbcw.so psqlodbc.so
-	rm psqlodbcw.la psqlodbca.la
+  ln -s psqlodbcw.so psqlodbc.so
+  rm psqlodbcw.la psqlodbca.la
 popd
 
 %if %{with check}
@@ -79,12 +82,19 @@ mv test/expected/wchar-char_1.out test/expected/wchar-char.out
 rm -rf test/expected/wchar-char_2.out
 rm -rf test/expected/wchar-char_3.out
 
+# Skip the diag-threads stress test until RHEL 10's unixODBC carries the
+# diagnostic-list lock (upstream PR #244): the Driver Manager races in its
+# per-handle diagnostic list when SQLGetDiagRec and SQLGetDiagField run
+# while another thread fails calls on the same handle, crashing the test
+# with SIGSEGV in about half the runs. See the commit message for details.
+sed -i '\|exe/diag-threads-test|d' test/tests
+
 cd test && make installcheck %{_smp_mflags} CFLAGS="%{optflags} -fcommon" || {
-	echo "=== trying to find all regression.diffs files in build directory ==="
-	find -name regression.diffs | while read line; do
-		cat "$line"
-	done
-	false
+  echo "=== trying to find all regression.diffs files in build directory ==="
+  find -name regression.diffs | while read line; do
+    cat "$line"
+  done
+  false
 }
 %endif
 
@@ -94,7 +104,13 @@ cd test && make installcheck %{_smp_mflags} CFLAGS="%{optflags} -fcommon" || {
 Summary: Testsuite files for psqlodbc
 Requires: postgresql-test
 Requires: %{name} = %{version}-%{release}
-# Those are requires to successful testsuite run
+# The testsuite compiles and runs its test programs at run time
+# ('make installcheck'). That is why this subpackage intentionally
+# ships the test sources ('*.c', '*.h') and requires the build tools
+# and 'unixODBC-devel' (needed for linking with -lodbc). rpmlint
+# reports this combination as devel-file-in-non-devel-package and
+# devel-dependency; both are false positives for a testsuite
+# subpackage like this one.
 Requires: gcc make unixODBC-devel
 
 
@@ -107,17 +123,27 @@ the PostgreSQL unixODBC driver.
 %{_libdir}/psqlodbc.so
 %{_libdir}/psqlodbca.so
 %{_libdir}/psqlodbcw.so
-%doc license.txt readme.txt docs/* README.rpmdist
+%license license.txt
+%doc readme.txt docs/* README.rpmdist
 
 
 %files tests
-%doc license.txt
+%license license.txt
 %dir %{testsuitedir}
 %defattr(-,postgres,postgres)
 %{testsuitedir}/test
 
 
 %changelog
+* Mon Dec 14 2026 Michal Schorm <mschorm@redhat.com> - 18.00.0009-1
+- Rebase to 18.00.0009
+- CVEs fixed as per upstream changelog: https://odbc.postgresql.org/changelog/
+- Drop 'postgresql-odbc-endianity-test-fix.patch', superseded by upstream
+  commit 2cc4299089890903a8e2b2c3811f624747b590d0 (first released in 18.00.0008)
+- Skip the 'diag-threads' test until unixODBC ships its diagnostic-list
+  lock (upstream unixODBC PR #244); the Driver Manager crashes the test
+  in about half the runs on RHEL 10's unixODBC 2.3.12
+
 * Fri Nov 20 2026 Pavol Sloboda <psloboda@redhat.com> - 18.00.0006-1
 - Rebase to 18.00.0006-1
 
